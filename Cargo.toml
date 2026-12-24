@@ -1,0 +1,15 @@
+[package]
+name = "pv_iot_protocol"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Device identity and authentication shared by pv IoT devices and their server"
+license = "MIT"
+repository = "https://github.com/pavver/pv_iot_protocol"
+keywords = ["iot", "esp32", "no_std", "protocol", "hmac"]
+categories = ["embedded", "no-std", "authentication"]
+exclude = [".github/", "tools/", "AGENTS.md", "CLAUDE.md", "MAP.md", "src/**/MAP.md"]
+
+[dependencies]
+hmac = "0.13"
+sha2 = { version = "0.11", default-features = false }
