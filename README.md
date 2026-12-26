@@ -60,6 +60,11 @@ can pass a nonce to a device and its answer back.
 
 `Mac`, `ShortId`, `Nonce` and `Tag` show as text with `Display` and read back with `FromStr`.
 
+## The link line
+
+Every pv IoT peer opens a pv_link connection with the same protocol name and version: `LINK_NAME` (`pv-iot`)
+and `LINK_VERSION` (`1`). Both are frozen; the command layer below versions everything inside the link.
+
 ## Command layer (`commands` feature)
 
 Enable the optional `commands` feature (`serde` + `postcard` + `alloc`) for the binary command layer carried
