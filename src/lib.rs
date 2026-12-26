@@ -6,13 +6,19 @@
 //!   quotes to support, computed from the MAC.
 //! - [`auth`]: the challenge and answer by which a device proves it holds
 //!   its key, without the key ever leaving it.
+//! - `command` (feature `commands`): versioned postcard command layer shared
+//!   by devices, server and clients.
 #![no_std]
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "commands")]
+extern crate alloc;
 #[cfg(test)]
 extern crate std;
 
 pub mod auth;
+#[cfg(feature = "commands")]
+pub mod command;
 mod hex;
 mod mac;
 mod short_id;

@@ -6,11 +6,14 @@ for years on the firmware they have, so what goes over the wire is a promise.
 
 ## The crate
 
-- `no_std`, no allocation, `#![forbid(unsafe_code)]`: it runs on ESP32 and on the server alike.
-- Dependencies: `sha2` and `hmac` (RustCrypto) only. Add none without the owner's agreement.
+- `no_std`, `#![forbid(unsafe_code)]`: it runs on ESP32 and on the server alike. Without features it is
+  allocation-free (identity and auth); the optional `commands` feature enables `alloc`.
+- Dependencies: `sha2` and `hmac` (RustCrypto) always; `serde` (`derive`, `alloc`) and `postcard` (`alloc`)
+  optional behind the `commands` feature. Add none without the owner's agreement.
 - Wire formats are frozen once a device ships with them: the `ShortId` derivation, the auth message
-  (`"pv-iot/auth/v1" ‖ MAC ‖ nonce`) and the text forms. A change gets a new prefix or version beside the old one,
-  never an edit in place. Say so in the README and the commit.
+  (`"pv-iot/auth/v1" ‖ MAC ‖ nonce`), the text forms, and shipped command versions (`command::base::v1`).
+  A change gets a new prefix or version beside the old one, never an edit in place. Say so in the README
+  and the commit.
 - Expected hashes and tags in tests come from an independent computation (Python's `hashlib`, `hmac`), never
   from this crate's own output.
 - Secrets and keys never appear in files or commits; test keys are obviously fake.
@@ -22,9 +25,12 @@ Before every commit:
 ```sh
 cargo fmt --check
 cargo test
+cargo test --features commands
 cargo clippy --all-targets -- -D warnings
+cargo clippy --all-targets --features commands -- -D warnings
 cargo build --target riscv32imc-unknown-none-elf
-cargo +nightly miri test --lib
+cargo build --target riscv32imc-unknown-none-elf --features commands
+cargo +nightly miri test --lib --features commands
 ```
 
 - A change to `src/` also runs `cargo mutants` on it (0 missed, equivalent mutants named).

@@ -1,7 +1,8 @@
 # pv_iot_protocol
 
-Device identity and authentication shared by pv IoT devices (ESP32 firmware) and their server.
-`no_std`, no allocation, `#![forbid(unsafe_code)]`.
+Device identity, authentication and optional command layer shared by pv IoT devices (ESP32 firmware) and
+their server. `no_std`, `#![forbid(unsafe_code)]`, allocation-free by default (the `commands` feature
+enables `alloc`).
 
 ## Identity: two levels
 
@@ -59,14 +60,53 @@ can pass a nonce to a device and its answer back.
 
 `Mac`, `ShortId`, `Nonce` and `Tag` show as text with `Display` and read back with `FromStr`.
 
+## Command layer (`commands` feature)
+
+Enable the optional `commands` feature (`serde` + `postcard` + `alloc`) for the binary command layer carried
+over `pv_link`:
+
+- **`Versions`**: announced once per connection (`base: u16`, `kind: String`, `device: u16`).
+- **Envelope**: `Request::Base` / `Request::Device(Vec<u8>)`, `Response::Base` / `Response::Device(Vec<u8>)` /
+  `Response::Unsupported` / `Response::Failed(Failure)`, and `Event::State(Vec<u8>)` / `Event::Log(LogLine)`.
+  Device-specific payloads stay opaque to the server and are decoded by the device-type crate.
+- **Versioning**: versions are numbers. A device speaks only its own version; servers and apps keep shipped
+  base modules frozen (`command::base::v1`, later `v2`) with converters between steps. Unknown commands or
+  variants decode to `DecodeError::Unsupported` so the device answers `Response::Unsupported` without
+  disconnecting; out-of-bounds fields decode to `DecodeError::Invalid` (mapped to `FailureCode::BadRequest`).
+- **Streams of small values**: large transfers never travel as one oversized postcard struct. `LogRead`
+  streams independent `LogLine` items and `OtaBegin` streams independent `OtaChunk` items, each fitting a
+  single transport chunk and encodable into a fixed slice with `encode_item_to_slice` / `MAX_ENCODED_LEN`.
+
+```rust
+# #[cfg(feature = "commands")]
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+use pv_iot_protocol::command::{
+    Request, Response, base::v1::{BaseRequest, BaseResponse},
+    decode_request, encode_request, encode_response_to_slice,
+};
+
+let wire = encode_request(&Request::Base(BaseRequest::Info))?;
+assert_eq!(decode_request(&wire)?, Request::Base(BaseRequest::Info));
+
+let mut buf = [0u8; 16];
+let reply = encode_response_to_slice(&Response::Base(BaseResponse::Ok), &mut buf)?;
+assert_eq!(reply, &[0x00, 0x05]);
+# Ok(())
+# }
+# #[cfg(not(feature = "commands"))]
+# fn main() {}
+```
+
 ## Tests
 
 ```sh
 cargo test
-cargo +nightly miri test --lib
+cargo test --features commands
+cargo +nightly miri test --lib --features commands
 ```
 
-The expected short ids and tags come from an independent computation (Python's `hashlib` and `hmac`).
+The expected short ids and tags come from an independent computation (Python's `hashlib` and `hmac`);
+command wire samples are derived directly from the postcard wire format specification.
 
 ## License
 

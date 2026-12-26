@@ -15,8 +15,11 @@ jobs:
           targets: riscv32imc-unknown-none-elf
       - run: cargo fmt --check
       - run: cargo test
+      - run: cargo test --features commands
       - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo clippy --all-targets --features commands -- -D warnings
       - run: cargo build --target riscv32imc-unknown-none-elf
+      - run: cargo build --target riscv32imc-unknown-none-elf --features commands
   miri:
     runs-on: ubuntu-latest
     steps:
@@ -25,3 +28,4 @@ jobs:
         with:
           components: miri
       - run: cargo miri test --lib
+      - run: cargo miri test --lib --features commands

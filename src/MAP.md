@@ -10,3 +10,4 @@ The crate's modules. Each module's tests sit in a folder of the same name.
 - `mac/` - tests of the MAC
 - `short_id/` - tests of the short id
 - `auth/` - tests of authentication
+- `command/` - versioned postcard command layer (`commands` feature)
